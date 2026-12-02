@@ -12,6 +12,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -47,21 +49,23 @@ class BookingAndAuthIntegrationTest {
                 .andReturn();
         String adminToken = extractToken(adminLogin);
 
-        // 3. Create booking for Room 1 (2026-12-01 to 2026-12-03)
+        // 3. Create booking for Room 1 (relative future dates so CI stays valid on any date)
+        LocalDate baseIn = LocalDate.now().plusDays(10);
+        LocalDate baseOut = baseIn.plusDays(2);
         MvcResult bookingRes = mockMvc.perform(post("/api/v1/bookings")
                         .header("Authorization", "Bearer " + customerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "roomId": 1,
-                                  "checkIn": "2026-12-01",
-                                  "checkOut": "2026-12-03",
+                                  "checkIn": "%s",
+                                  "checkOut": "%s",
                                   "adults": 2,
                                   "children": 0,
                                   "contactName": "Nguyen Van A",
                                   "contactPhone": "0901234567"
                                 }
-                                """))
+                                """.formatted(baseIn, baseOut)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.status").value("booked"))
                 .andExpect(jsonPath("$.data.depositAmount").value(1800000))
@@ -90,14 +94,14 @@ class BookingAndAuthIntegrationTest {
                         .content("""
                                 {
                                   "roomId": 1,
-                                  "checkIn": "2026-12-02",
-                                  "checkOut": "2026-12-04",
+                                  "checkIn": "%s",
+                                  "checkOut": "%s",
                                   "adults": 1,
                                   "children": 0,
                                   "contactName": "Nguyen Van B",
                                   "contactPhone": "0909999999"
                                 }
-                                """))
+                                """.formatted(baseIn.plusDays(1), baseOut.plusDays(1))))
                 .andExpect(status().isConflict());
 
         // 5. Staff check-in, add room service, and record extra payment

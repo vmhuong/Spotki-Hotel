@@ -12,6 +12,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -45,20 +47,22 @@ class RbacAndSecurityIntegrationTest {
         String customer2Token = extractToken(reg2);
 
         // Customer 1 creates a booking
+        LocalDate checkIn = LocalDate.now().plusDays(15);
+        LocalDate checkOut = checkIn.plusDays(2);
         MvcResult bookingRes = mockMvc.perform(post("/api/v1/bookings")
                         .header("Authorization", "Bearer " + customer1Token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "roomId": 1,
-                                  "checkIn": "2026-12-15",
-                                  "checkOut": "2026-12-17",
+                                  "checkIn": "%s",
+                                  "checkOut": "%s",
                                   "adults": 2,
                                   "children": 0,
                                   "contactName": "Nguyen Van A",
                                   "contactPhone": "0901234567"
                                 }
-                                """))
+                                """.formatted(checkIn, checkOut)))
                 .andExpect(status().isCreated())
                 .andReturn();
         int bookingId = objectMapper.readTree(bookingRes.getResponse().getContentAsString())

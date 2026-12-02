@@ -12,6 +12,8 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -72,19 +74,21 @@ class AdminCrudAndGatewayIntegrationTest {
                 .andExpect(jsonPath("$.data.content[0].fullName").value("Nguyen Van A"));
 
         // 4. Create booking & test Payment Gateway + Idempotent Callback
+        LocalDate checkIn = LocalDate.now().plusDays(20);
+        LocalDate checkOut = checkIn.plusDays(2);
         MvcResult bookingRes = mockMvc.perform(post("/api/v1/bookings")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
                                   "roomId": 2,
-                                  "checkIn": "2026-12-20",
-                                  "checkOut": "2026-12-22",
+                                  "checkIn": "%s",
+                                  "checkOut": "%s",
                                   "adults": 2,
                                   "children": 0,
                                   "contactName": "Tran Van B",
                                   "contactPhone": "0912345678"
                                 }
-                                """))
+                                """.formatted(checkIn, checkOut)))
                 .andExpect(status().isCreated())
                 .andReturn();
         int bookingId = objectMapper.readTree(bookingRes.getResponse().getContentAsString())

@@ -14,6 +14,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.time.LocalDate;
+
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -48,7 +50,9 @@ class PostgresTestcontainersIntegrationTest {
                 .path("data").path("accessToken").asText();
 
         // Search rooms on real PostgreSQL 16
-        mockMvc.perform(get("/api/v1/rooms?checkIn=2027-01-10&checkOut=2027-01-12"))
+        LocalDate checkIn = LocalDate.now().plusDays(40);
+        LocalDate checkOut = checkIn.plusDays(2);
+        mockMvc.perform(get("/api/v1/rooms?checkIn=" + checkIn + "&checkOut=" + checkOut))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.content.length()").value(5));
 
@@ -58,14 +62,14 @@ class PostgresTestcontainersIntegrationTest {
                         .content("""
                                 {
                                   "roomId": 1,
-                                  "checkIn": "2027-01-10",
-                                  "checkOut": "2027-01-12",
+                                  "checkIn": "%s",
+                                  "checkOut": "%s",
                                   "adults": 2,
                                   "children": 0,
                                   "contactName": "Postgres Tester",
                                   "contactPhone": "0909111222"
                                 }
-                                """))
+                                """.formatted(checkIn, checkOut)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.depositAmount").value(1800000))
                 .andReturn();
